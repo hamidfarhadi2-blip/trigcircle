@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fa">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>دایره واحد تعاملی — Unit Circle</title>
+  <style>
+    :root{--size:min(88vmin,720px)}
+    body{font-family:system-ui,Segoe UI,Roboto,'Helvetica Neue',Tahoma;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a}
+    .card{width:calc(var(--size) + 340px);max-width:100%;display:flex;gap:18px;padding:18px;border-radius:12px;background:#ffffff;box-shadow:0 6px 30px rgba(2,6,23,0.15);align-items:center}
+    .left{width:var(--size);height:var(--size);display:flex;align-items:center;justify-content:center;background:#f1f5f9;border-radius:12px}
+    svg{width:100%;height:100%;touch-action:none}
+    .right{width:340px;padding:12px}
+    h1{margin:0 0 10px 0;font-size:18px}
+    .values{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .val{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0}
+    .label{font-size:12px;color:#475569}
+    .big{font-weight:700;font-size:18px;margin-top:6px}
+    .controls{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+    button, select{background:#f1f5f9;border:1px solid #cbd5e1;color:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .hint{margin-top:12px;font-size:13px;color:#334155}
+    @media (max-width:900px){.card{flex-direction:column;align-items:stretch}.right{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="دایره واحد تعاملی">
+    <div class="left">
+      <svg id="svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+          </marker>
+        </defs>
+
+        <!-- axes -->
+        <g id="axes">
+          <line x1="300" y1="300" x2="590" y2="300" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.7"/>
+          <line x1="300" y1="300" x2="10"  y2="300" stroke="#475569" stroke-width="1.2" opacity="0.7"/>
+          <line x1="300" y1="300" x2="300" y2="10"  stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.7"/>
+          <line x1="300" y1="300" x2="300" y2="590" stroke="#475569" stroke-width="1.2" opacity="0.7"/>
+        </g>
+
+        <!-- unit circle -->
+        <circle id="unitCircle" cx="300" cy="300" r="200" fill="none" stroke="#0284c7" stroke-width="2.4"/>
+
+        <!-- radius line from center to point -->
+        <line id="radiusLine" x1="300" y1="300" x2="500" y2="300" stroke="#dc2626" stroke-width="2.6"/>
+
+        <!-- projection (dashed) lines to axes -->
+        <line id="projX" x1="300" y1="300" x2="500" y2="300" stroke="#f59e0b" stroke-dasharray="8 6" stroke-width="1.8"/>
+        <line id="projY" x1="300" y1="300" x2="500" y2="300" stroke="#16a34a" stroke-dasharray="8 6" stroke-width="1.8"/>
+
+        <!-- right-angle marker (small square) -->
+        <path id="rightAngle" d="" fill="#fde68a" opacity="0.95" stroke="#92400e" stroke-width="0.6" />
+
+        <!-- point on circle -->
+        <circle id="point" cx="500" cy="300" r="8" fill="#fefce8" stroke="#111827" stroke-width="1.2" cursor="pointer"/>
+
+        <!-- labels for cos and sin near their projections -->
+        <text id="labelCos" x="0" y="0" font-size="13" fill="#f59e0b"></text>
+        <text id="labelSin" x="0" y="0" font-size="13" fill="#16a34a"></text>
+
+      </svg>
+    </div>
+
+    <div class="right">
+      <h1>دایره واحد — قابل کلیک و درگ</h1>
+      <div class="values">
+        <div class="val"><div class="label">زاویه (درجه)</div><div id="deg" class="big">0°</div></div>
+        <div class="val"><div class="label">زاویه (رادیان)</div><div id="rad" class="big">0</div></div>
+        <div class="val"><div class="label">کسینوس (x)</div><div id="cosv" class="big">1.000</div></div>
+        <div class="val"><div class="label">سینوس (y)</div><div id="sinv" class="big">0.000</div></div>
+      </div>
+
+      <div class="controls">
+        <button id="reset">بازنشانی به θ=0</button>
+        <button id="print">چاپ</button>
+        <select id="format">
+          <option value="deg">نمایش درجه</option>
+          <option value="rad">نمایش رادیان</option>
+        </select>
+      </div>
+
+      <div class="hint">روی نقطه کلیک کنید یا بکشید. از نقطه دو عمود به محورهای مختصات رسم شده و به صورت خط‌چین نمایش داده می‌شوند — طول پروجکشن‌ها نمایانگر کسینوس و سینوس است.</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const svg = document.getElementById('svg');
+      const point = document.getElementById('point');
+      const radiusLine = document.getElementById('radiusLine');
+      const projX = document.getElementById('projX');
+      const projY = document.getElementById('projY');
+      const rightAngle = document.getElementById('rightAngle');
+      const labelCos = document.getElementById('labelCos');
+      const labelSin = document.getElementById('labelSin');
+
+      const degEl = document.getElementById('deg');
+      const radEl = document.getElementById('rad');
+      const cosEl = document.getElementById('cosv');
+      const sinEl = document.getElementById('sinv');
+      const resetBtn = document.getElementById('reset');
+      const printBtn = document.getElementById('print');
+
+      const CX = 300, CY = 300, R = 200;
+      let dragging = false;
+
+      function toSVGPoint(evt){
+        const pt = svg.createSVGPoint();
+        if (evt.touches && evt.touches[0]){ pt.x = evt.touches[0].clientX; pt.y = evt.touches[0].clientY; }
+        else { pt.x = evt.clientX; pt.y = evt.clientY; }
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      }
+
+      function setAngle(theta){
+        const cx = Math.cos(theta), sy = Math.sin(theta);
+        const vx = CX + R * cx, vy = CY - R * sy;
+
+        // update point and radius
+        point.setAttribute('cx', vx); point.setAttribute('cy', vy);
+        radiusLine.setAttribute('x2', vx); radiusLine.setAttribute('y2', vy);
+
+        // projection to X-axis
+        projX.setAttribute('x1', vx); projX.setAttribute('y1', vy);
+        projX.setAttribute('x2', vx); projX.setAttribute('y2', CY);
+
+        // projection to Y-axis
+        projY.setAttribute('x1', vx); projY.setAttribute('y1', vy);
+        projY.setAttribute('x2', CX); projY.setAttribute('y2', vy);
+
+        // right-angle marker at intersection of projections
+        const s = 10;
+        const dirX = (vx - CX) >= 0 ? 1 : -1;
+        const dirY = (vy - CY) >= 0 ? 1 : -1;
+        const pathD = `M ${vx} ${CY} L ${vx + dirX*s} ${CY} L ${vx + dirX*s} ${CY + dirY*s} L ${vx} ${CY + dirY*s} Z`;
+        rightAngle.setAttribute('d', pathD);
+
+        // labels near projections
+        labelCos.setAttribute('x', (vx + CX)/2);
+        labelCos.setAttribute('y', CY - 6);
+        labelCos.textContent = `cos = ${cx.toFixed(3)}`;
+
+        labelSin.setAttribute('x', CX + 6);
+        labelSin.setAttribute('y', (vy + CY)/2);
+        labelSin.textContent = `sin = ${sy.toFixed(3)}`;
+
+        // update textual values
+        const deg = (theta * 180 / Math.PI); const degNorm = ((deg % 360) + 360) % 360;
+        degEl.textContent = degNorm.toFixed(2) + '°';
+        radEl.textContent = theta.toFixed(4) + ' rad';
+        cosEl.textContent = cx.toFixed(4);
+        sinEl.textContent = sy.toFixed(4);
+      }
+
+      function coordToAngle(svgPt){
+        const rx = svgPt.x - CX, ry = CY - svgPt.y; return Math.atan2(ry, rx);
+      }
+
+      function pointerDown(e){ e.preventDefault(); dragging = true; setAngle(coordToAngle(toSVGPoint(e))); }
+      function pointerMove(e){ if(!dragging) return; e.preventDefault(); setAngle(coordToAngle(toSVGPoint(e))); }
+      function pointerUp(){ dragging = false; }
+
+      svg.addEventListener('mousedown', pointerDown);
+      window.addEventListener('mousemove', pointerMove);
+      window.addEventListener('mouseup', pointerUp);
+      svg.addEventListener('touchstart', pointerDown, {passive:false});
+      window.addEventListener('touchmove', pointerMove, {passive:false});
+      window.addEventListener('touchend', pointerUp, {passive:false});
+
+      point.addEventListener('mousedown', pointerDown);
+      point.addEventListener('touchstart', pointerDown, {passive:false});
+
+      resetBtn.addEventListener('click', ()=> setAngle(0));
+      printBtn.addEventListener('click', ()=> window.print());
+
+      setAngle(0);
+    })();
+  </script>
+</body>
+</html>
